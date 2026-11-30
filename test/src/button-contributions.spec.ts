@@ -1,179 +1,99 @@
+import { readFileSync } from "node:fs";
 import { expect } from "chai";
 import { after, before, describe, it } from "mocha";
 import puppeteer, { Browser, Page } from "puppeteer";
 
+import { contributionFixtures } from "./button-contribution-fixtures.js";
 import { buttonContributions } from "./button-contributions-copy.js";
 
-describe("Platform match tests", function () {
+const contributionModule = readFileSync(new URL("./button-contributions-copy.js", import.meta.url));
+const contributionModuleUrl = `data:text/javascript;base64,${contributionModule.toString("base64")}`;
+
+describe("Button contributions", function () {
+    this.timeout(30_000);
+
     let browser: Browser | undefined;
     let page: Page;
+    let fixture: { url: string; html: string };
 
     before(async function () {
-        this.timeout(30_000);
         browser = await puppeteer.launch({
             headless: "new",
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-accelerated-2d-canvas',
-                '--no-first-run',
-                '--no-zygote',
-                '--single-process',
-                '--disable-gpu'
-            ]
+            args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
         });
         page = await browser.newPage();
-    });
-
-    after(async function () {
-        this.timeout(30_000);
-        await browser?.close();
-    });
-
-    async function testHost() {
-        const all = buttonContributions.flatMap((x) => x.exampleUrls);
-        for (const url of all) {
-            it(`should detect the platform for ${url}`, async function () {
-                await page.goto(url);
-
-                const foundMatch = await page.evaluate(() => {
-                    const resolveMetaAppName = (head: HTMLHeadElement): string | undefined => {
-                        const metaApplication = head.querySelector("meta[name=application-name]");
-                        const ogApplication = head.querySelector("meta[property='og:site_name']");
-
-                        if (metaApplication) {
-                            return metaApplication.getAttribute("content") || undefined;
-                        } else if (ogApplication) {
-                            return ogApplication.getAttribute("content") || undefined;
-                        }
-
-                        return undefined;
-                    };
-
-                    const isSiteSuitable = (): boolean => {
-                        const appName = resolveMetaAppName(document.head);
-                        if (!appName) {
-                            return false;
-                        }
-                        const allowedApps = ["GitHub", "GitLab", "Bitbucket"];
-
-                        return allowedApps.some((app) => appName.includes(app));
-                    };
-
-                    return isSiteSuitable();
-                });
-                expect(foundMatch, `Expected to find a match for '${url}'`).to.be.true;
-            }).timeout(30_000);
-        }
-    }
-
-    testHost();
-});
-
-describe("Query Selector Tests", function () {
-    let browser: Browser | undefined;
-    let page: Page;
-
-    before(async function () {
-        this.timeout(30_000);
-        browser = await puppeteer.launch({
-            headless: "new",
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-accelerated-2d-canvas',
-                '--no-first-run',
-                '--no-zygote',
-                '--single-process',
-                '--disable-gpu'
-            ]
-        });
-        page = await browser.newPage();
-    });
-
-    after(async function () {
-        this.timeout(30_000);
-        await browser?.close();
-    });
-
-    async function resolveSelector(page: Page, selector: string) {
-        if (selector.startsWith("xpath:")) {
-            return (await page.$x(selector.slice(6)))[0] || null;
-        } else {
-            return page.$(selector);
-        }
-    }
-
-    async function testContribution(url: string, id: string) {
-        await page.goto(url);
-        let foundMatch = false;
-        for (const contr of buttonContributions) {
-            if (typeof contr.match === "object" && !contr.match.test(url)) {
-                continue;
+        await page.setRequestInterception(true);
+        page.on("request", (request) => {
+            if (request.isNavigationRequest() && request.url() === fixture?.url) {
+                return request.respond({ status: 200, contentType: "text/html", body: fixture.html });
             }
-            const element = await resolveSelector(page, contr.selector);
-            if (contr.id === id) {
-                expect(element, `Expected '${id}' to match on ${url}`).to.not.be.null;
-                foundMatch = true;
-            } else {
-                if (contr.exampleUrls.length === 0) return true;
-                expect(element, `Did not expect '${contr.id}' to match on ${url}`).to.be.null;
-            }
-        }
-        expect(foundMatch, `Expected to find a match for '${id}' on ${url}`).to.be.true;
-    }
-
-    for (const contribs of buttonContributions) {
-        for (const url of contribs.exampleUrls) {
-            it(`url (${url}) should only match '${contribs.id}'`, async function () {
-                await testContribution(url, contribs.id);
-            }).timeout(5000);
-        }
-    }
-});
-
-describe("GitHub repository anchor selector", function () {
-    let browser: Browser | undefined;
-    let page: Page;
-
-    before(async function () {
-        this.timeout(30_000);
-        browser = await puppeteer.launch({
-            headless: "new",
-            args: ["--no-sandbox", "--disable-setuid-sandbox"],
+            return request.abort();
         });
-        page = await browser.newPage();
     });
 
     after(async function () {
-        this.timeout(30_000);
         await browser?.close();
     });
 
-    async function expectRepositoryAnchor(markup: string) {
-        await page.setContent(markup);
-        const contribution = buttonContributions.find(({ id }) => id === "gh-repo");
-        expect(contribution).to.not.be.undefined;
-
-        const matches = await page.$x(contribution!.selector.slice("xpath:".length));
-        expect(matches).to.have.length(1);
+    async function openFixture(url: string, body: string, head = "") {
+        fixture = { url, html: `<!doctype html><html><head>${head}</head><body>${body}</body></html>` };
+        const response = await page.goto(url);
+        expect(response?.status(), `Expected fixture response for ${url}`).to.equal(200);
     }
 
-    it("matches the server-rendered repository page", async function () {
-        await expectRepositoryAnchor(`
-            <div class="repository-content">
-                <div><button><svg class="octicon octicon-code"></svg><span>Code</span></button></div>
-            </div>
-        `);
+    async function inspectFixture() {
+        return page.evaluate(async (moduleUrl) => {
+            const { buttonContributions, isSiteSuitable }: typeof import("./button-contributions-copy.js") =
+                await import(moduleUrl);
+
+            const anchors = buttonContributions.flatMap(({ id, match, selector }) => {
+                if (typeof match === "function" && !match()) return [];
+                if (match instanceof RegExp && !match.test(window.location.href)) return [];
+                const count = selector.startsWith("xpath:")
+                    ? document.evaluate(selector.slice(6), document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE)
+                          .snapshotLength
+                    : document.querySelectorAll(selector).length;
+                return count === 0 ? [] : [{ id, count }];
+            });
+
+            return { suitable: isSiteSuitable(), anchors };
+        }, contributionModuleUrl);
+    }
+
+    for (const { id, application, exampleUrls } of buttonContributions) {
+        for (const url of exampleUrls) {
+            it(`recognizes ${url} and finds only the ${id} anchor`, async function () {
+                const body = contributionFixtures[id];
+                expect(body, `Missing fixture for ${id}`).to.be.a("string");
+                const head =
+                    application === "bitbucket-server" ? '<meta property="og:site_name" content="Bitbucket">' : "";
+                await openFixture(url, body, head);
+                expect(await inspectFixture()).to.deep.equal({ suitable: true, anchors: [{ id, count: 1 }] });
+            });
+        }
+    }
+
+    it("recognizes a self-hosted Bitbucket page from its application name", async function () {
+        await openFixture(
+            "https://git.example.test/projects/demo/browse",
+            contributionFixtures["bbs-repo"],
+            '<meta name="application-name" content="Bitbucket">',
+        );
+        expect(await inspectFixture()).to.deep.equal({ suitable: true, anchors: [{ id: "bbs-repo", count: 1 }] });
     });
 
-    it("matches the client-rendered repository page without the repository-content wrapper", async function () {
-        await expectRepositoryAnchor(`
-            <main>
-                <div><button><svg class="octicon octicon-code"></svg><span>Code</span></button></div>
-            </main>
-        `);
+    it("rejects an unknown host with no application metadata", async function () {
+        await openFixture("https://git.example.test/projects/demo/browse", contributionFixtures["bbs-repo"]);
+        expect((await inspectFixture()).suitable).to.equal(false);
+    });
+
+    it("finds the GitHub repository anchor without the repository-content wrapper", async function () {
+        await openFixture(
+            "https://github.com/owner/repository",
+            `
+            <main><div><button><svg class="octicon octicon-code"></svg><span>Code</span></button></div></main>
+        `,
+        );
+        expect(await inspectFixture()).to.deep.equal({ suitable: true, anchors: [{ id: "gh-repo", count: 1 }] });
     });
 });
