@@ -341,6 +341,8 @@ export const buttonContributions: ButtonContributionParams[] = [
         selector: "div[data-component='PH_Actions']",
         containerElement: createContainerElement("div", {
             order: "2",
+            // Keep the button and its menu below GitHub's sticky review bar as the header scrolls away.
+            isolation: "isolate",
         }),
         match: /\/pull\//,
         application: "github",
