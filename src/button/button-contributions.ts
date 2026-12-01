@@ -145,7 +145,7 @@ export const buttonContributions: ButtonContributionParams[] = [
         ],
         urlTransformer(originalUrl) {
             const url = new URL(originalUrl);
-            if (url.pathname.includes("version=GB")) {
+            if (url.searchParams.get("version")?.startsWith("GB")) {
                 return originalUrl;
             }
             // version=GBdevelop
