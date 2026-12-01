@@ -3,7 +3,7 @@
  * Happy about anyone who's able to make this work with imports (i.e. run the tests in this project), but I couldn't figure it out and gave up.
  */
 
-export type SupportedApplication = "github" | "gitlab" | "bitbucket-server" | "bitbucket" | "azure-devops";
+export type SupportedApplication = "github" | "gitlab" | "bitbucket" | "azure-devops";
 
 const resolveMetaAppName = (head: HTMLHeadElement): string | undefined => {
     const metaApplication = head.querySelector("meta[name=application-name]");
@@ -33,7 +33,7 @@ export const isSiteSuitable = (): boolean => {
     if (!appName) {
         return false;
     }
-    const allowedApps = ["GitHub", "GitLab", "Bitbucket"];
+    const allowedApps = ["GitHub", "GitLab"];
 
     return allowedApps.some((allowedApp) => appName.includes(allowedApp));
 };
@@ -347,7 +347,8 @@ export const buttonContributions: ButtonContributionParams[] = [
     {
         id: "gh-file",
         exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/blob/my-branch/README.md"],
-        selector: "#StickyHeader > div > div > div.Box-sc-g0xbh4-0.gtBUEp",
+        selector:
+            '#repos-sticky-header .react-blob-header-edit-and-raw-actions:has([data-testid="raw-button"]), #StickyHeader > div > div > div.Box-sc-g0xbh4-0.gtBUEp',
         containerElement: createContainerElement("div", {
             marginLeft: "8px",
         }),
@@ -380,38 +381,6 @@ export const buttonContributions: ButtonContributionParams[] = [
             },
         ],
     },
-    // Bitbucket Server
-    {
-        id: "bbs-repo",
-        match: /\/(browse|commits)/,
-        exampleUrls: [
-            "https://bitbucket.gitpod-dev.com/users/svenefftinge/repos/browser-extension-test/browse",
-            "https://bitbucket.gitpod-dev.com/users/svenefftinge/repos/browser-extension-test/browse?at=refs%2Fheads%2Fmy-branch",
-        ],
-        selector:
-            "#main > div.aui-toolbar2.branch-selector-toolbar > div > div.aui-toolbar2-primary > div > div:nth-child(1) > div",
-        insertBefore: "#branch-actions",
-        containerElement: createContainerElement("div", {
-            marginLeft: "2px",
-        }),
-        application: "bitbucket-server",
-        additionalClassNames: ["secondary"],
-    },
-    {
-        id: "bbs-pull-request",
-        exampleUrls: [
-            // disabled because it doesn't work anonymously
-            // "https://bitbucket.gitpod-dev.com/users/svenefftinge/repos/browser-extension-test/pull-requests/1/overview",
-        ],
-        selector: "#pull-requests-container > header > div.pull-request-header-bar > div.pull-request-actions",
-        insertBefore:
-            "#pull-requests-container > header > div.pull-request-header-bar > div.pull-request-actions > div.pull-request-more-actions",
-        containerElement: createContainerElement("div", {
-            marginLeft: "2px",
-        }),
-        application: "bitbucket-server",
-    },
-
     // bitbucket.org
     // we use xpath expressions, because the CSS selectors are not stable enough
     // tests are disabled because the URLs are not reachable without a session
@@ -476,8 +445,8 @@ export const buttonContributions: ButtonContributionParams[] = [
     {
         id: "bb-commits",
         match: /\/commits\/(.+)?/,
-        exampleUrls: ["https://bitbucket.org/efftinge/browser-extension-test/commits/"],
-        selector: 'xpath://*[@id="main"]/div/div/div[1]/div/div/div[1]/div[1]/div[2]/div',
+        exampleUrls: ["https://bitbucket.org/efftinge/browser-extension-test/commits/branch/main"],
+        selector: '[role="main"] div:has(> div > h1[data-qa="page-header"]) > div > [role="group"]',
         containerElement: createContainerElement("div", {
             marginLeft: "2px",
         }),

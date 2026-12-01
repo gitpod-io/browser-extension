@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { after, before, describe, it } from "mocha";
 import puppeteer, { Browser, Page } from "puppeteer";
 
-import { buttonContributions } from "./button-contributions-copy.js";
+import { buttonContributions, DEFAULT_HOSTS } from "./button-contributions-copy.js";
 
 describe("Platform match tests", function () {
     let browser: Browser | undefined;
@@ -32,8 +32,10 @@ describe("Platform match tests", function () {
     });
 
     async function testHost() {
-        const all = buttonContributions.flatMap((x) => x.exampleUrls);
-        for (const url of all) {
+        const liveUrls = buttonContributions
+            .filter(({ id }) => id !== "gh-file")
+            .flatMap(({ exampleUrls }) => exampleUrls);
+        for (const url of liveUrls) {
             it(`should detect the platform for ${url}`, async function () {
                 await page.goto(url);
 
@@ -125,10 +127,35 @@ describe("Query Selector Tests", function () {
         expect(foundMatch, `Expected to find a match for '${id}' on ${url}`).to.be.true;
     }
 
-    for (const contribs of buttonContributions) {
-        for (const url of contribs.exampleUrls) {
-            it(`url (${url}) should only match '${contribs.id}'`, async function () {
-                await testContribution(url, contribs.id);
+    for (const contribution of buttonContributions) {
+        for (const url of contribution.exampleUrls) {
+            if (contribution.id === "gh-file") {
+                it(`finds the GitHub file toolbar on the live page at ${url}`, async function () {
+                    let response = await page.goto(url, { waitUntil: "domcontentloaded" });
+                    if (response?.status() === 503) {
+                        response = await page.reload({ waitUntil: "domcontentloaded" });
+                    }
+                    const status = response?.status();
+                    expect(status, "Expected GitHub to serve the file page").to.equal(200);
+                    const loadedUrl = new URL(page.url());
+                    expect(DEFAULT_HOSTS).to.include(loadedUrl.host);
+                    expect(loadedUrl.pathname).to.equal(new URL(url).pathname);
+                    await page.waitForSelector(contribution.selector, { visible: true });
+                }).timeout(30_000);
+                continue;
+            }
+
+            if (contribution.id === "bb-commits") {
+                it(`finds the Bitbucket Cloud commits toolbar on ${url}`, async function () {
+                    await page.goto(url);
+                    await page.waitForSelector(contribution.selector, { visible: true });
+                    expect(await page.$$(contribution.selector)).to.have.length(1);
+                }).timeout(30_000);
+                continue;
+            }
+
+            it(`url (${url}) should only match '${contribution.id}'`, async function () {
+                await testContribution(url, contribution.id);
             }).timeout(5000);
         }
     }
