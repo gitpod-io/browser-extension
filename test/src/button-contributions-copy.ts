@@ -346,7 +346,7 @@ export const buttonContributions: ButtonContributionParams[] = [
         id: "gh-file",
         exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/blob/my-branch/README.md"],
         selector:
-            '#repos-sticky-header .react-blob-header-edit-and-raw-actions:has([data-testid="raw-button"]), #StickyHeader > div > div > div.Box-sc-g0xbh4-0.gtBUEp',
+            '#repos-sticky-header .react-blob-header-edit-and-raw-actions:has([data-testid="raw-button"])',
         containerElement: createContainerElement("div", {
             marginLeft: "8px",
         }),
