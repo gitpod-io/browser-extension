@@ -3,7 +3,7 @@
  * Happy about anyone who's able to make this work with imports (i.e. run the tests in this project), but I couldn't figure it out and gave up.
  */
 
-export type SupportedApplication = "github" | "gitlab" | "bitbucket" | "azure-devops";
+export type SupportedApplication = "github" | "gitlab" | "bitbucket-server" | "bitbucket" | "azure-devops";
 
 const resolveMetaAppName = (head: HTMLHeadElement): string | undefined => {
     const metaApplication = head.querySelector("meta[name=application-name]");
@@ -33,7 +33,7 @@ export const isSiteSuitable = (): boolean => {
     if (!appName) {
         return false;
     }
-    const allowedApps = ["GitHub", "GitLab"];
+    const allowedApps = ["GitHub", "GitLab", "Bitbucket"];
 
     return allowedApps.some((allowedApp) => appName.includes(allowedApp));
 };
@@ -379,6 +379,32 @@ export const buttonContributions: ButtonContributionParams[] = [
             },
         ],
     },
+    // Bitbucket Server
+    {
+        id: "bbs-repo",
+        match: /\/(browse|commits)/,
+        exampleUrls: [],
+        selector:
+            "#main > div.aui-toolbar2.branch-selector-toolbar > div > div.aui-toolbar2-primary > div > div:nth-child(1) > div",
+        insertBefore: "#branch-actions",
+        containerElement: createContainerElement("div", {
+            marginLeft: "2px",
+        }),
+        application: "bitbucket-server",
+        additionalClassNames: ["secondary"],
+    },
+    {
+        id: "bbs-pull-request",
+        exampleUrls: [],
+        selector: "#pull-requests-container > header > div.pull-request-header-bar > div.pull-request-actions",
+        insertBefore:
+            "#pull-requests-container > header > div.pull-request-header-bar > div.pull-request-actions > div.pull-request-more-actions",
+        containerElement: createContainerElement("div", {
+            marginLeft: "2px",
+        }),
+        application: "bitbucket-server",
+    },
+
     // bitbucket.org
     // we use xpath expressions, because the CSS selectors are not stable enough
     // tests are disabled because the URLs are not reachable without a session

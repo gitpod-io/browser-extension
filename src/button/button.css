@@ -267,6 +267,41 @@
     }
 }
 
+.bitbucket-server {
+    --font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Fira Sans, Droid Sans,
+        Helvetica Neue, sans-serif;
+    --line-height: 20px;
+    --font-size: 14px;
+    --font-weight: 500;
+    --border-radius: 3px;
+    --border-width: 0;
+
+    --primary-bg-color: var(--ds-background-brand-bold, #0052cc);
+    --primary-hover-bg-color: var(--ds-background-brand-bold-hovered, #0065ff);
+    --primary-border-color: var(--aui-button-default-border-color, transparent);
+    --primary-hover-border-color: var(--aui-button-default-border-color, transparent);
+    --primary-color: var(--ds-text-inverse, #ffffff) !important;
+    --primary-hover-color: var(--ds-text-inverse, #ffffff) !important;
+    --primary-box-shadow: none;
+    --primary-hover-box-shadow: none;
+    --primary-height: 30px;
+    --primary-separator-color: var(--aui-body-background);
+
+    --secondary-bg-color: var(--aui-button-default-bg-color);
+    --secondary-hover-bg-color: var(--aui-button-default-hover-bg-color);
+    --secondary-color: var(--aui-button-default-text-color);
+    --secondary-hover-color: var(--aui-button-default-text-color);
+    --secondary-separator-color: var(--aui-body-background);
+
+    --dropdown-color: #172b4d;
+    --dropdown-bg-color: var(--aui-body-background);
+    --dropdown-hover-bg-color: #ebecf0;
+    --dropdown-border-width: var(--aui-inline-dialog-border-width);
+    --dropdown-border-radius: 3px;
+    --dropdown-border-color: var(--aui-inline-dialog-border-color);
+    --dropdown-box-shadow: 0 4px 8px -2px var(--aui-shadow2), 0 0 1px var(--aui-shadow2);
+}
+
 .bitbucket {
     --font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Fira Sans, Droid Sans,
         Helvetica Neue, sans-serif;

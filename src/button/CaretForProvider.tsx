@@ -68,6 +68,7 @@ export const CaretForProvider = ({ provider }: Props) => {
         case "github":
             return <GitHubCaret />;
         case "bitbucket":
+        case "bitbucket-server":
             return <BitbucketCaret />;
         case "gitlab":
             return <GitLabCaret />;
