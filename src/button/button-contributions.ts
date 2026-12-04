@@ -353,7 +353,6 @@ export const buttonContributions: ButtonContributionParams[] = [
             marginLeft: "8px",
         }),
         application: "github",
-        additionalClassNames: ["medium"],
     },
     {
         id: "gh-empty-repo",
