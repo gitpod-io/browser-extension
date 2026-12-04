@@ -322,13 +322,13 @@ export const buttonContributions: ButtonContributionParams[] = [
     },
     {
         id: "gh-pull",
-        exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/pull/2"],
-        selector:
-            "#partial-discussion-header div.gh-header-show > div > div, main [data-component='TitleArea'] > div:has(> h1)",
+        // The actions row is visible on the Files tab when signed out.
+        exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/pull/2/files"],
+        selector: "#partial-discussion-header div.gh-header-show > div > div",
         containerElement: createContainerElement("div", {
             order: "2",
         }),
-        match: () => /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(window.location.pathname),
+        match: /\/pull\//,
         application: "github",
     },
     {
