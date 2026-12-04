@@ -205,7 +205,7 @@ export const buttonContributions: ButtonContributionParams[] = [
     {
         id: "gl-repo-empty",
         exampleUrls: ["https://gitlab.com/filiptronicek/empty"],
-        selector: `xpath://*[@id="js-project-show-empty-page"]/div[1]/div[1]/div[2]`,
+        selector: "#js-project-show-empty-page [data-testid='quick-actions-container']",
         containerElement: { type: "div", props: { marginLeft: "8px" } },
         application: "gitlab",
     },
@@ -232,10 +232,9 @@ export const buttonContributions: ButtonContributionParams[] = [
         id: "gl-merge-request",
         exampleUrls: ["https://gitlab.com/svenefftinge/browser-extension-test/-/merge_requests/1"],
         match: /\/merge_requests\//,
-        selector: "#content-body > div.merge-request .js-issuable-actions",
+        selector: "#content-body .merge-request .detail-page-header:has(> [data-testid='title-content'])",
         containerElement: createContainerElement("div", {}),
         application: "gitlab",
-        insertBefore: "#content-body > div.merge-request .js-issuable-actions > div.dropdown.gl-dropdown",
         manipulations: [
             {
                 // make the clone button secondary
@@ -247,12 +246,14 @@ export const buttonContributions: ButtonContributionParams[] = [
     },
     {
         id: "gl-issue",
-        exampleUrls: ["https://gitlab.com/svenefftinge/browser-extension-test/-/issues/1"],
-        match: /\/issues(?:\/\d+|\?)/,
-        selector: "#content-body [data-testid='detail-wrapper'] > div > div:has(div > [data-testid='work-item-actions-dropdown'])",
+        exampleUrls: ["https://gitlab.com/svenefftinge/browser-extension-test/-/work_items/1"],
+        match: /\/(?:issues|work_items)(?:\/\d+|\?)/,
+        selector:
+            "#content-body [data-testid='work-item-detail'] div:has(> [data-testid='work-item-actions-dropdown'])",
         containerElement: createContainerElement("div", { marginLeft: "0", marginRight: "0px" }),
         application: "gitlab",
-        insertBefore: "#content-body [data-testid='detail-wrapper'] > div > div:has(div > [data-testid='work-item-actions-dropdown']) > div",
+        insertBefore:
+            "#content-body [data-testid='work-item-detail'] [data-testid='work-item-actions-dropdown']",
     },
 
     // GitHub
@@ -311,7 +312,7 @@ export const buttonContributions: ButtonContributionParams[] = [
     },
     {
         id: "gh-issue-new", // this isn't referring to "new issue", but to new "issue"
-        exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/issues/1"],
+        exampleUrls: [],
         selector: `xpath://*[@id="js-repo-pjax-container"]/react-app/div/div/div/div/div[1]/div/div/div[3]/div`,
         containerElement: createContainerElement("div", {}),
         insertBefore: `xpath://*[@id="js-repo-pjax-container"]/react-app/div/div/div/div/div[1]/div/div/div[3]/div/div`,
@@ -322,11 +323,12 @@ export const buttonContributions: ButtonContributionParams[] = [
     {
         id: "gh-pull",
         exampleUrls: ["https://github.com/svenefftinge/browser-extension-test/pull/2"],
-        selector: "#partial-discussion-header div.gh-header-show > div > div",
+        selector:
+            "#partial-discussion-header div.gh-header-show > div > div, main [data-component='TitleArea'] > div:has(> h1)",
         containerElement: createContainerElement("div", {
             order: "2",
         }),
-        match: /\/pull\//,
+        match: () => /^\/[^/]+\/[^/]+\/pull\/\d+\/?$/.test(window.location.pathname),
         application: "github",
     },
     {

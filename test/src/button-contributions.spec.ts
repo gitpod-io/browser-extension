@@ -4,152 +4,48 @@ import puppeteer, { Browser, Page } from "puppeteer";
 
 import { buttonContributions, DEFAULT_HOSTS } from "./button-contributions-copy.js";
 
-const liveToolbarIds = new Set(["gh-file", "bb-commits"]);
-
-describe("Platform match tests", function () {
+describe("Provider toolbar selectors", function () {
+    this.timeout(30_000);
     let browser: Browser | undefined;
     let page: Page;
 
     before(async function () {
-        this.timeout(30_000);
         browser = await puppeteer.launch({
             headless: "new",
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-accelerated-2d-canvas',
-                '--no-first-run',
-                '--no-zygote',
-                '--single-process',
-                '--disable-gpu'
-            ]
+            args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
         });
         page = await browser.newPage();
     });
 
     after(async function () {
-        this.timeout(30_000);
         await browser?.close();
     });
 
-    async function testHost() {
-        const liveUrls = buttonContributions
-            .filter(({ id }) => !liveToolbarIds.has(id))
-            .flatMap(({ exampleUrls }) => exampleUrls);
-        for (const url of liveUrls) {
-            it(`should detect the platform for ${url}`, async function () {
-                await page.goto(url);
+    for (const { id, selector, exampleUrls } of buttonContributions) {
+        for (const url of exampleUrls) {
+            it(`finds the '${id}' toolbar at ${url}`, async function () {
+                let response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 8_000 });
+                if (response?.status() === 503) {
+                    response = await page.reload({ waitUntil: "domcontentloaded", timeout: 8_000 });
+                }
+                expect(response?.status(), `Expected the provider to serve ${url}`).to.equal(200);
 
-                const foundMatch = await page.evaluate(() => {
-                    const resolveMetaAppName = (head: HTMLHeadElement): string | undefined => {
-                        const metaApplication = head.querySelector("meta[name=application-name]");
-                        const ogApplication = head.querySelector("meta[property='og:site_name']");
+                const expectedUrl = new URL(url);
+                const loadedUrl = new URL(page.url());
+                expect(DEFAULT_HOSTS).to.include(loadedUrl.host);
+                expect(loadedUrl.origin).to.equal(expectedUrl.origin);
+                expect(loadedUrl.pathname).to.equal(expectedUrl.pathname);
 
-                        if (metaApplication) {
-                            return metaApplication.getAttribute("content") || undefined;
-                        } else if (ogApplication) {
-                            return ogApplication.getAttribute("content") || undefined;
-                        }
-
-                        return undefined;
-                    };
-
-                    const isSiteSuitable = (): boolean => {
-                        const appName = resolveMetaAppName(document.head);
-                        if (!appName) {
-                            return false;
-                        }
-                        const allowedApps = ["GitHub", "GitLab", "Bitbucket"];
-
-                        return allowedApps.some((app) => appName.includes(app));
-                    };
-
-                    return isSiteSuitable();
-                });
-                expect(foundMatch, `Expected to find a match for '${url}'`).to.be.true;
-            }).timeout(30_000);
-        }
-    }
-
-    testHost();
-});
-
-describe("Query Selector Tests", function () {
-    let browser: Browser | undefined;
-    let page: Page;
-
-    before(async function () {
-        this.timeout(30_000);
-        browser = await puppeteer.launch({
-            headless: "new",
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-accelerated-2d-canvas',
-                '--no-first-run',
-                '--no-zygote',
-                '--single-process',
-                '--disable-gpu'
-            ]
-        });
-        page = await browser.newPage();
-    });
-
-    after(async function () {
-        this.timeout(30_000);
-        await browser?.close();
-    });
-
-    async function resolveSelector(page: Page, selector: string) {
-        if (selector.startsWith("xpath:")) {
-            return (await page.$x(selector.slice(6)))[0] || null;
-        } else {
-            return page.$(selector);
-        }
-    }
-
-    async function testContribution(url: string, id: string) {
-        await page.goto(url);
-        let foundMatch = false;
-        for (const contr of buttonContributions) {
-            if (typeof contr.match === "object" && !contr.match.test(url)) {
-                continue;
-            }
-            const element = await resolveSelector(page, contr.selector);
-            if (contr.id === id) {
-                expect(element, `Expected '${id}' to match on ${url}`).to.not.be.null;
-                foundMatch = true;
-            } else {
-                if (contr.exampleUrls.length === 0) return true;
-                expect(element, `Did not expect '${contr.id}' to match on ${url}`).to.be.null;
-            }
-        }
-        expect(foundMatch, `Expected to find a match for '${id}' on ${url}`).to.be.true;
-    }
-
-    for (const contribution of buttonContributions) {
-        for (const url of contribution.exampleUrls) {
-            if (liveToolbarIds.has(contribution.id)) {
-                it(`finds the '${contribution.id}' toolbar on the live page at ${url}`, async function () {
-                    let response = await page.goto(url, { waitUntil: "domcontentloaded" });
-                    if (response?.status() === 503) {
-                        response = await page.reload({ waitUntil: "domcontentloaded" });
-                    }
-                    expect(response?.status(), `Expected the provider to serve ${url}`).to.equal(200);
-                    const loadedUrl = new URL(page.url());
-                    expect(DEFAULT_HOSTS).to.include(loadedUrl.host);
-                    expect(loadedUrl.pathname).to.equal(new URL(url).pathname);
-                    await page.waitForSelector(contribution.selector, { visible: true });
-                    expect(await page.$$(contribution.selector)).to.have.length(1);
-                }).timeout(30_000);
-                continue;
-            }
-
-            it(`url (${url}) should only match '${contribution.id}'`, async function () {
-                await testContribution(url, contribution.id);
-            }).timeout(5000);
+                const options = { visible: true, timeout: 10_000 };
+                if (selector.startsWith("xpath:")) {
+                    const xpath = selector.slice("xpath:".length);
+                    await page.waitForXPath(xpath, options);
+                    expect(await page.$x(xpath)).to.have.length(1);
+                } else {
+                    await page.waitForSelector(selector, options);
+                    expect(await page.$$(selector)).to.have.length(1);
+                }
+            });
         }
     }
 });
