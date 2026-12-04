@@ -145,7 +145,7 @@ export const buttonContributions: ButtonContributionParams[] = [
         ],
         urlTransformer(originalUrl) {
             const url = new URL(originalUrl);
-            if (url.pathname.includes("version=GB")) {
+            if (url.searchParams.get("version")?.startsWith("GB")) {
                 return originalUrl;
             }
             // version=GBdevelop
@@ -292,12 +292,9 @@ export const buttonContributions: ButtonContributionParams[] = [
         exampleUrls: [
             "https://github.com/svenefftinge/browser-extension-test/commit/82d701a9ac26ea25da9b24c5b3722b7a89e43b16",
         ],
-        selector: "#repo-content-pjax-container > div > div.commit.full-commit.mt-0.px-2.pt-2",
-        insertBefore: "#browse-at-time-link",
-        containerElement: createContainerElement("div", {
-            float: "right",
-            marginLeft: "8px",
-        }),
+        match: () => /^\/[^/]+\/[^/]+\/commit\/[^/]+\/?$/.test(window.location.pathname),
+        selector: "[data-component='PH_Actions'] > div:has(> a[href*='/tree/'])",
+        containerElement: createContainerElement("div", {}),
         application: "github",
         additionalClassNames: ["medium"],
     },
